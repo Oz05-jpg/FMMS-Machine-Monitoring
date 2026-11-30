@@ -146,6 +146,19 @@ public class MachinesController : Controller
     public async Task<IActionResult> DeleteConfirmed(int? id)
     {
         var machine = await _context.Machines.FindAsync(id);
+
+        //ดูว่ามี WorkOrder, SensorReading, Alert หรือ MaintenanceSchedule ที่เกี่ยวข้องกับเครื่องนี้หรือไม่
+        var hasHistory = await _context.WorkOrders.AnyAsync(wo => wo.MachineId == id)
+            || await _context.SensorReadings.AnyAsync(sr => sr.MachineId == id)
+            || await _context.Alerts.AnyAsync(al => al.MachineId == id)
+            || await _context.MaintenanceSchedules.AnyAsync(ms => ms.MachineId == id);
+        //ถ้ามีประวัติการใช้งาน ให้แสดงข้อความแจ้งเตือนและไม่ลบเครื่อง
+        if (machine != null && hasHistory)
+        {
+            ModelState.AddModelError(string.Empty, "Cannot delete machine because it has usage history.");
+            return View("Delete", machine);
+        }
+        //กรณีไม่มีประวัติการใช้งาน ให้ลบเครื่องได้
         if (machine != null)
         {
             _context.Machines.Remove(machine);
