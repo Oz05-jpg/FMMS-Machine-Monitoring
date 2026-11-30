@@ -158,7 +158,7 @@ public class MachinesController : Controller
             ModelState.AddModelError(string.Empty, "Cannot delete machine because it has usage history.");
             return View("Delete", machine);
         }
-        //กรณีไม่มีประวัติการใช้งาน ให้ลบเครื่องได้
+        //กรณีไม่มี WorkOrder, SensorReading, Alert หรือ MaintenanceSchedule ให้ลบเครื่องได้
         if (machine != null)
         {
             _context.Machines.Remove(machine);
