@@ -1,6 +1,8 @@
 ﻿using FMMSMachineMonitoring.Models;
+using FMMSMachineMonitoring.Models.Enums;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+
 namespace FMMSMachineMonitoring.Data
 {
     public static class DbSeeder
@@ -67,9 +69,29 @@ namespace FMMSMachineMonitoring.Data
                 });
                 await context.SaveChangesAsync();
             }
-
-
         }
 
+        public static async Task SeedMachines(IServiceProvider service)
+        {
+            var context = service.GetRequiredService<AppDbContext>();
+            //array ของ Machine สำหรับการทดสอบ
+            var demoMachines = new[]
+            {
+                    new Machine { Code = "CP-001", Name = "เครื่องจักร A", Model = "Model A", Location = "โรงงาน 1", InstallDate = DateTime.Now.AddYears(-2), Status = MachineStatus.Running },
+                    new Machine { Code = "EX-002", Name = "เครื่องจักร B", Model = "Model B", Location = "โรงงาน 2", InstallDate = DateTime.Now.AddYears(-1), Status = MachineStatus.Running },
+                    new Machine { Code = "BM-001", Name = "เครื่องจักร C", Model = "Model C", Location = "โรงงาน 3", InstallDate = DateTime.Now.AddMonths(-6), Status = MachineStatus.Down}
+            };
+            //loop เช็คว่า Machine แต่ละตัวใน demoMachines มีอยู่ในฐานข้อมูลหรือไม่ ถ้าไม่มีให้เพิ่ม Machine ใหม่
+            foreach (var machine in demoMachines)
+            {
+                var exists = await context.Machines.AnyAsync(m => m.Code == machine.Code); //ตรวจสอบว่ามี Machine ที่มี Code ตรงกับ Code ของ machine ใน demoMachines
+                if (!exists) //ถ้าไม่มี Machine ที่มี Code ตรงกับ Code ของ machine ใน demoMachines ให้เพิ่ม Machine ใหม่
+                {
+                    context.Machines.Add(machine);
+                }
+                await context.SaveChangesAsync();
+            }
+        }
     }
+
 }
