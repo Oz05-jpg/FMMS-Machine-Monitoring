@@ -1,5 +1,7 @@
 # FMMS Machine Monitoring
 
+[ฉบับย่อภาษาไทย (Thai summary)](README.th.md)
+
 A machine-monitoring and maintenance web app for a generic factory: machine registry, simulated sensor data, threshold alerts, preventive maintenance, work orders, and a dashboard. Built with ASP.NET Core MVC, EF Core and SQL Server.
 
 This is a self-directed portfolio project, not a commissioned or deployed system. Its scope is modeled on the needs described in real manufacturing-plant IT Developer job postings in Thailand, used as a realistic scope to build against. It has no affiliation with any company and was never assigned or delivered to one.
@@ -31,7 +33,7 @@ Labels: **Implemented** (works in the code today) · **Simplified** (works, deli
 | Feature | Status | Notes |
 |---|---|---|
 | Machine registry (CRUD) | Implemented | Code, name, model, location, install date, status (`Running`/`Down`/`UnderMaintenance`). Unique machine code. |
-| Sensor simulation | Implemented | Simulated readings every 5 s for 3 machines × 3 channels. Not real data. |
+| Sensor simulation | Implemented, currently disabled | Simulated readings every 5 s for 3 machines × 3 channels. Not real data. Paused because the Warning alert rule created far too many work orders (about 23 per hour of running). |
 | Threshold alerts | Implemented | Warning/Critical thresholds are illustrative constants in code (Simplified). Alert raised after 3 breaching samples, cleared after 5 normal ones. Stored in the DB only; no Alerts page yet. Known rule defects, see below. |
 | Alert → work order | Implemented | Critical alerts create an Urgent work order; Warning alerts create one after a persistence rule. Known defects, see below. |
 | Work orders (create / edit / delete) | Simplified | Open or closed only (closed = `ClosedDate` set), urgency `Low`/`Medium`/`High`/`Urgent`, type `Corrective`/`Preventive`. No status workflow, no root cause or parts-used fields. |
@@ -77,9 +79,18 @@ Prerequisites: .NET 10 SDK, a SQL Server instance, and the `dotnet-ef` tool.
 1. Edit `ConnectionStrings:DefaultConnection` in `FMMSMachineMonitoring/FMMSMachineMonitoring/appsettings.json`. The committed value points at the author's local SQL Server instance, so replace the server name with your own, for example `(localdb)\mssqllocaldb` or `.\SQLEXPRESS`.
 2. From `FMMSMachineMonitoring/FMMSMachineMonitoring/`, create the database: `dotnet ef database update`
 3. Start the app: `dotnet run`
-4. There is no seed data. In the Machines page, create machines with the exact codes `CP-001`, `EX-002` and `BM-001`; the simulator only generates readings for those codes and logs a warning for any other machine.
+4. On startup the app seeds demo data automatically: 4 demo accounts, 3 machines, 3 technicians and 2 preventive-maintenance schedules. Running the app again does not create duplicate rows.
 
-Alerts and the work orders they create appear after a short while. The preventive-maintenance job runs once an hour, starting one hour after startup, and needs a `MaintenanceSchedule` row inserted directly in the database.
+Demo accounts (demo only, never reuse these credentials anywhere else):
+
+| Username | Role | Password |
+|---|---|---|
+| OP001 | Operator | Password123! |
+| TECH001 | Technician | Password123! |
+| SUP001 | Supervisor | Password123! |
+| MGR001 | Manager | Password123! |
+
+The sensor simulation is currently disabled, so no alerts or work orders are generated on their own. The preventive-maintenance job runs once an hour and creates a work order for a schedule that is due within 7 days; its first run is one hour after startup.
 
 ## Related repositories
 
