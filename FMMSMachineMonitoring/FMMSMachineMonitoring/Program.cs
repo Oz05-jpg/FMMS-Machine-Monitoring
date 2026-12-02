@@ -31,7 +31,7 @@ builder.Services.AddAuthorization(options =>
 
 
 // Service
-builder.Services.AddHostedService<SensorSimulationService>();
+//builder.Services.AddHostedService<SensorSimulationService>();
 builder.Services.AddHostedService<PreventiveMaintenanceService>();
 
 
@@ -42,6 +42,7 @@ using (var scope = app.Services.CreateScope()) //เราใช้ CreateScope(
     await DbSeeder.SeedUsers(scope.ServiceProvider); //seed user และ role สำหรับการทดสอบ
     await DbSeeder.SeedTechnicians(scope.ServiceProvider); //seed technician สำหรับการทดสอบ
     await DbSeeder.SeedMachines(scope.ServiceProvider); //seed machine สำหรับการทดสอบ
+    await DbSeeder.SeedMaintenanceSchedules(scope.ServiceProvider); //seed maintenance schedule สำหรับการทดสอบ
 }
 
 // Configure the HTTP request pipeline.
