@@ -23,7 +23,9 @@
         
             <div class="form-group">
                 <label asp-for="TechnicianId" class="control-label"></label>
-                <input asp-for="TechnicianId" class="form-control" />
+                <select asp-for="TechnicianId" asp-items="ViewBag.TechnicianId" class="form-control">
+                    <option value="">-- Not assigned --</option>
+                </select>
                 <span asp-validation-for="TechnicianId" class="text-danger"></span>
             </div>
 

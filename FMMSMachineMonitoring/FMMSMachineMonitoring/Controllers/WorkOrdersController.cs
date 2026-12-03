@@ -48,6 +48,7 @@ public class WorkOrdersController : Controller
     public IActionResult Create()
     {
         ViewData["MachineId"] = new SelectList(_context.Machines, "Id", "Code");
+        ViewData["TechnicianId"] = new SelectList(_context.Technicians, "Id", "Name");
         return View();
     }
 
@@ -65,6 +66,7 @@ public class WorkOrdersController : Controller
             return RedirectToAction(nameof(Index));
         }
         ViewData["MachineId"] = new SelectList(_context.Machines, "Id", "Code", workorder.MachineId); //ส่วนนี้จะใช้สำหรับแสดงรายการเครื่องจักรใน dropdown list
+        ViewData["TechnicianId"] = new SelectList(_context.Technicians, "Id", "Name", workorder.TechnicianId);
         return View(workorder);
     }
 
