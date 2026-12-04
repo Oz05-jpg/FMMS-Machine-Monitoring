@@ -21,7 +21,10 @@ public class WorkOrdersController : Controller
     // GET: WORKORDERS
     public async Task<IActionResult> Index()
     {
-        return View(await _context.WorkOrders.ToListAsync());
+        return View(await _context.WorkOrders
+            .Include(w => w.Machine)
+            .Include(w => w.Technician)
+            .ToListAsync());
     }
 
     // GET: WORKORDERS/Details/

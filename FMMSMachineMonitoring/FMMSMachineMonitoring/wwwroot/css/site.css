@@ -29,3 +29,8 @@ body {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
   text-align: start;
 }
+/* Work order cards */
+.wo-urgent { background: var(--color-danger); color: #fff; }
+.wo-high { background: var(--color-warn-bg); color: var(--color-warn); }
+.wo-medium { background: var(--color-accent-100); color: var(--color-accent-800); }
+.wo-low { background: var(--color-neutral-200); color: var(--color-text); }

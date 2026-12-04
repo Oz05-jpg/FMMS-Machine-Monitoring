@@ -1,87 +1,69 @@
+﻿@using System.Globalization
+@using FMMSMachineMonitoring.Models.Enums
 @model IEnumerable<FMMSMachineMonitoring.Models.WorkOrder>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "ใบงานซ่อม";
 }
 
-<h1>Index</h1>
-
-<p>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="mb-0">ใบงานซ่อม</h1>
     @if (User.IsInRole("Operator") || User.IsInRole("Supervisor"))
     {
-        <a asp-action="Create">Create New</a>
+        <a asp-action="Create" class="btn btn-primary">สร้างใบงาน</a>
     }
-</p>
-<table class="table">
-    <thead>
-        <tr>
-            <th>
-                @Html.DisplayNameFor(model => model.MachineId)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Machine)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.TechnicianId)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Technician)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Description)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Urgency)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.CreatedDate)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.ClosedDate)
-            </th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var item in Model)
-        {
-            <tr>
-                <td>
-                    @Html.DisplayFor(model => item.MachineId)
-                </td>
-                <td>
-                    @Html.DisplayFor(model => item.Machine)
-                </td>
-                <td>
-                    @Html.DisplayFor(model => item.TechnicianId)
-                </td>
-                <td>
-                    @Html.DisplayFor(model => item.Technician)
-                </td>
-                <td>
-                    @Html.DisplayFor(model => item.Description)
-                </td>
-                <td>
-                    @Html.DisplayFor(model => item.Urgency)
-                </td>
-                <td>
-                    @Html.DisplayFor(model => item.CreatedDate)
-                </td>
-                <td>
-                    @Html.DisplayFor(model => item.ClosedDate)
-                </td>
-                <td>
-                    @if(User.IsInRole("Technician") || User.IsInRole("Supervisor"))
-                    {
-                    <a asp-action="Edit" asp-route-id="@item.Id">Edit</a>
-                    }
-                    <a asp-action="Details" asp-route-id="@item.Id">Details</a>
-                    @if(User.IsInRole("Supervisor"))
-                    {<a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
-                    }
+</div>
 
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
+@if (!Model.Any())
+{
+    <p class="text-muted">ยังไม่มีใบงาน</p>
+}
+
+<div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+    @foreach (var item in Model)
+    {
+        var urgencyClass = item.Urgency switch
+        {
+            UrgencyStatus.Urgent => "wo-urgent",
+            UrgencyStatus.High => "wo-high",
+            UrgencyStatus.Medium => "wo-medium",
+            _ => "wo-low"
+        };
+
+        <div class="col">
+            <div class="card h-100 wo-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge @urgencyClass">@item.Urgency</span>
+                        <span class="text-muted small">#@item.Id · @(item.ClosedDate == null ? "Open" : "Closed")</span>
+                    </div>
+                    <h2 class="h5 mb-0">@item.Machine?.Code</h2>
+                    <div class="text-muted small mb-2">@item.Machine?.Name</div>
+                    <p class="mb-3 text-break">@item.Description</p>
+                    <dl class="row small mb-0">
+                        <dt class="col-4 text-muted fw-normal">ช่าง</dt>
+                        <dd class="col-8">@(item.Technician?.Name ?? "ยังไม่มอบหมาย")</dd>
+                        <dt class="col-4 text-muted fw-normal">วันที่เปิด</dt>
+                        <dd class="col-8">@item.CreatedDate.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)</dd>
+                        @if (item.ClosedDate != null)
+                        {
+                            <dt class="col-4 text-muted fw-normal">วันที่ปิด</dt>
+                            <dd class="col-8">@item.ClosedDate.Value.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)</dd>
+                        }
+                    </dl>
+                </div>
+                <div class="card-footer bg-transparent d-flex flex-wrap gap-2">
+                    <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">รายละเอียด</a>
+                    @if (User.IsInRole("Technician") || User.IsInRole("Supervisor"))
+                    {
+                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">แก้ไข</a>
+                    }
+                    @if (User.IsInRole("Supervisor"))
+                    {
+                        <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger ms-auto">ลบ</a>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
