@@ -1,11 +1,13 @@
 ﻿using FMMSMachineMonitoring.Data;
 using FMMSMachineMonitoring.Models;
 using FMMSMachineMonitoring.Models.Enums;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace FMMSMachineMonitoring.Controllers
 {
+    [Authorize]
     public class DashboardController : Controller
     {
         private readonly AppDbContext _context;
