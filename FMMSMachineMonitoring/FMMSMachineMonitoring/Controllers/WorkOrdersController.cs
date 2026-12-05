@@ -72,6 +72,10 @@ public class WorkOrdersController : Controller
         if (ModelState.IsValid)
         {
             workorder.CreatedDate = DateTime.Now; //ส่วนนี้จะกำหนดวันที่สร้างงานซ่อมเป็นวันที่ปัจจุบัน
+            if (!User.IsInRole("Supervisor"))
+            {
+                workorder.TechnicianId = null; //ถ้าไม่ใช่ Role Supervisor จะไม่สามารถกำหนด TechnicianId ได้
+            }
             _context.Add(workorder);
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
