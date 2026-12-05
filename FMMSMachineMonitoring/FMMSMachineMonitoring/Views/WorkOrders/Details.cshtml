@@ -2,6 +2,8 @@
 
 @{
     ViewData["Title"] = "Details";
+    var currentTechId = ViewData["CurrentTechnicianId"] as int?;
+
 }
 
 <h1>Details</h1>
@@ -68,7 +70,7 @@
     </dl>
 </div>
 <div>
-    @if (User.IsInRole("Supervisor") || User.IsInRole("Technician"))
+    @if (User.IsInRole("Supervisor") || (User.IsInRole("Technician") && currentTechId != null && currentTechId == Model?.TechnicianId))
     {
         <a asp-action="Edit" asp-route-id="@Model?.Id">Edit</a>
         <text> | </text>
