@@ -28,6 +28,9 @@ public class WorkOrdersController : Controller
         return View(await _context.WorkOrders
             .Include(w => w.Machine)
             .Include(w => w.Technician)
+            .OrderBy(w => w.ClosedDate != null) // แสดงใบงานที่ยังไม่ปิดก่อน
+            .ThenByDescending(w => w.Urgency) // เรียงตามความเร่งด่วน (Urgency) จากมากไปน้อย
+            .ThenBy(w => w.CreatedDate) // จากนั้นเรียงตามวันที่สร้างเก่าไปใหม่
             .ToListAsync());
     }
 
