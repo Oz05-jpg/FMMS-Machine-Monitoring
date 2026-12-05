@@ -21,6 +21,10 @@ public class WorkOrdersController : Controller
     // GET: WORKORDERS
     public async Task<IActionResult> Index()
     {
+        var userId = _userManager.GetUserId(User);
+        var technician = await _context.Technicians.FirstOrDefaultAsync(t => t.UserId == userId);
+        ViewData["CurrentTechnicianId"] = technician?.Id;
+
         return View(await _context.WorkOrders
             .Include(w => w.Machine)
             .Include(w => w.Technician)
@@ -43,6 +47,10 @@ public class WorkOrdersController : Controller
             return NotFound();
         }
 
+        //เก็บค่า TechnicianId ของผู้ใช้ที่เข้าสู่ระบบใน ViewData เพื่อใช้ในการตรวจสอบสิทธิ์การเข้าถึงใบงาน
+        var userId = _userManager.GetUserId(User);
+        var technician = await _context.Technicians.FirstOrDefaultAsync(t => t.UserId == userId);
+        ViewData["CurrentTechnicianId"] = technician?.Id; //เก็บค่า TechnicianId ของผู้ใช้ที่เข้าสู่ระบบใน ViewData เพื่อใช้ในการตรวจสอบสิทธิ์การเข้าถึงใบงาน
         return View(workorder);
     }
 
