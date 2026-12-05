@@ -21,7 +21,10 @@ public class WorkOrdersController : Controller
     // GET: WORKORDERS
     public async Task<IActionResult> Index()
     {
-        return View(await _context.WorkOrders.ToListAsync());
+        return View(await _context.WorkOrders
+            .Include(w => w.Machine)
+            .Include(w => w.Technician)
+            .ToListAsync());
     }
 
     // GET: WORKORDERS/Details/
@@ -94,6 +97,8 @@ public class WorkOrdersController : Controller
                 return Forbid(); // ถ้าไม่พบช่าง หรือ ใบงานไม่ใช่ของช่างคนนี้ ให้ปฏิเสธการเข้าถึง
             }
         }
+        ViewData["MachineId"] = new SelectList(_context.Machines, "Id", "Code", workorder.MachineId);
+        ViewData["TechnicianId"] = new SelectList(_context.Technicians, "Id", "Name", workorder.TechnicianId);
         return View(workorder);
     }
 
@@ -135,7 +140,6 @@ public class WorkOrdersController : Controller
                 //ถ้าเป็น Role Supervisor สามารถแก้ไขข้อมูล MachineId, TechnicianId และ Urgency ได้ แต่ถ้าเป็น Role Technician จะไม่สามารถแก้ไขข้อมูลเหล่านี้ได้
                 if (!User.IsInRole("Technician"))
                 {
-                    existingWorkOrder.MachineId = workorder.MachineId;
                     existingWorkOrder.TechnicianId = workorder.TechnicianId;
                     existingWorkOrder.Urgency = workorder.Urgency;
                 }
@@ -173,6 +177,8 @@ public class WorkOrdersController : Controller
             }
             return RedirectToAction(nameof(Index));
         }
+        ViewData["MachineId"] = new SelectList(_context.Machines, "Id", "Code", workorder.MachineId);
+        ViewData["TechnicianId"] = new SelectList(_context.Technicians, "Id", "Name", workorder.TechnicianId);
         return View(workorder);
     }
 

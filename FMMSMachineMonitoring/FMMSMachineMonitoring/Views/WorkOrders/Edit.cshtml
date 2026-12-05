@@ -13,15 +13,20 @@
         <form asp-action="Edit">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <input type="hidden" asp-for="Id" />
+            <input type="hidden" asp-for="MachineId" />
             <div class="form-group">
                 <label asp-for="MachineId" class="control-label"></label>
-                <input asp-for="MachineId" class="form-control"
-                disabled="@User.IsInRole("Technician")" />
+                <select asp-for="MachineId" asp-items="ViewBag.MachineId" class="form-control"
+                        disabled>
+                    </select>
                 <span asp-validation-for="MachineId" class="text-danger"></span>
             </div>
             <div class="form-group">
                 <label asp-for="TechnicianId" class="control-label"></label>
-                <input asp-for="TechnicianId" class="form-control" disabled="@User.IsInRole("Technician")" />
+                <select asp-for="TechnicianId" asp-items="ViewBag.TechnicianId" class="form-control"
+                        disabled="@User.IsInRole("Technician")">
+                    <option value="">-- Not assigned --</option>
+                </select>
                 <span asp-validation-for="TechnicianId" class="text-danger"></span>
             </div>
             <div class="form-group">
@@ -31,7 +36,8 @@
             </div>
             <div class="form-group">
                 <label asp-for="Urgency" class="control-label"></label>
-                <input asp-for="Urgency" class="form-control" disabled="@User.IsInRole("Technician")" />
+                <select asp-for="Urgency" asp-items="Html.GetEnumSelectList<FMMSMachineMonitoring.Models.Enums.UrgencyStatus>()" class="form-control" disabled="@User.IsInRole("Technician")">
+                </select>
                 <span asp-validation-for="Urgency" class="text-danger"></span>
             </div>
             <div class="form-group">
@@ -56,5 +62,7 @@
 </div>
 
 @section Scripts {
-    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
 }
