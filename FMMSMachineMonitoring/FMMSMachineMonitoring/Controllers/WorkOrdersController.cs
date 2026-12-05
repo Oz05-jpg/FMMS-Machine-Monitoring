@@ -106,7 +106,7 @@ public class WorkOrdersController : Controller
     [Authorize(Roles = "Technician,Supervisor")]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int? id, [Bind("Id,Machine,TechnicianId,Technician,Description,Urgency,CreatedDate,ClosedDate")] WorkOrder workorder)
+    public async Task<IActionResult> Edit(int? id, [Bind("Id,MachineId,Machine,TechnicianId,Technician,Description,Urgency,CreatedDate,ClosedDate")] WorkOrder workorder)
     {
         if (id != workorder.Id)
         {
@@ -177,7 +177,7 @@ public class WorkOrdersController : Controller
             }
             return RedirectToAction(nameof(Index));
         }
-        
+        ViewData["MachineId"] = new SelectList(_context.Machines, "Id", "Code", workorder.MachineId);
         ViewData["TechnicianId"] = new SelectList(_context.Technicians, "Id", "Name", workorder.TechnicianId);
         return View(workorder);
     }
