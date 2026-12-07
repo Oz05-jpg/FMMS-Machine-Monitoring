@@ -1,79 +1,54 @@
+@using System.Globalization
+@using FMMSMachineMonitoring.Models.Enums
 @model IEnumerable<FMMSMachineMonitoring.Models.Machine>
 
 @{
     ViewData["Title"] = "Index";
 }
 
-<h1>Index</h1>
-
-<p>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="mb-0">เครื่องจักร</h1>
     @if (User.IsInRole("Supervisor"))
     {
-        <a asp-action="Create">Create New</a>
+        <a asp-action="Create" class="btn btn-primary">เพิ่มเครื่องจักร</a>
     }
-</p>
-<table class="table">
-    <thead>
-        <tr>
-            <th>
-                @Html.DisplayNameFor(model => model.Code)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Name)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Model)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Location)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.InstallDate)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Status)
-            </th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var item in Model)
+</div>
+<div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+    @foreach (var item in Model)
+    {
+        var machineStatus = item.Status switch
         {
-            <tr>
-                <td>
-                    @Html.DisplayFor(model => item.Code)
-                </td>
-                <td>
-                    @Html.DisplayFor(model => item.Name)
-                </td>
-                <td>
-                    @Html.DisplayFor(model => item.Model)
-                </td>
-                <td>
-                    @Html.DisplayFor(model => item.Location)
-                </td>
-                <td>
-                    @Html.DisplayFor(model => item.InstallDate)
-                </td>
-                <td>
-                    @Html.DisplayFor(model => item.Status)
-                </td>
-                <td>
+            MachineStatus.Running => "ms-running",
+            MachineStatus.Down => "ms-down",
+            MachineStatus.UnderMaintenance => "ms-undermaintenance",
+            _ => "ms-unknown"
+        };
+        <div class="col">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h2 class="h5 mb-0">@item.Code</h2>
+                        <span class="badge @machineStatus">@item.Status</span>
+                    </div>
+                    <div class="text-muted small mb-2">@item.Name</div>
+                    <dl class="row small mb-0">
+                        <dt class="col-4 text-muted fw-normal">รุ่น</dt>
+                        <dd class="col-8">@item.Model</dd>
+                        <dt class="col-4 text-muted fw-normal">ตำแหน่ง</dt>
+                        <dd class="col-8">@item.Location</dd>
+                        <dt class="col-4 text-muted fw-normal">วันที่ติดตั้ง</dt>
+                        <dd class="col-8">@item.InstallDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)</dd>
+                    </dl>
+                </div>
+                <div class="card-footer bg-transparent d-flex flex-wrap gap-2">
+                    <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">รายละเอียด</a>
                     @if (User.IsInRole("Supervisor"))
                     {
-                        <text>
-                            <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
-                        </text>
+                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">แก้ไข</a>
+                        <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger">ลบ</a>
                     }
-                    <a asp-action="Details" asp-route-id="@item.Id">Details</a>
-                    @if (User.IsInRole("Supervisor"))
-                    {
-                        <text>
-                            | <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
-                        </text>
-                    }
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
+                </div>
+            </div>
+        </div>
+    }
+</div>
