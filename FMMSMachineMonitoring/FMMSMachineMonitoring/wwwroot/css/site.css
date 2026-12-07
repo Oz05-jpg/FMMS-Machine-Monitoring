@@ -57,3 +57,21 @@ body {
     color: var(--color-danger);
     font-weight: 600;
 }
+
+/* Machine status badges */
+.ms-running {
+    background: var(--color-success);
+    color: #fff;
+}
+.ms-down {
+    background: var(--color-danger);
+    color: #fff;
+}
+.ms-undermaintenance {
+    background: var(--color-accent-100);
+    color: var(--color-accent-800);
+}
+.ms-unknown {
+    background: var(--color-neutral-200);
+    color: var(--color-text);
+}
