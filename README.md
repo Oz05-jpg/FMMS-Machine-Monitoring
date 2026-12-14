@@ -67,7 +67,7 @@ Labels: **Implemented** (works in the code today) · **Simplified** (works, deli
 | Database | SQL Server |
 | Frontend | Razor Views + Bootstrap 5, Chart.js (loaded from CDN) |
 | Background work | Two hosted services (`BackgroundService` + `PeriodicTimer`): sensor simulation, preventive maintenance |
-| Auth | None yet (Identity planned in #006) |
+| Auth | ASP.NET Core Identity (cookie login, 4 roles) |
 | Source control | GitHub |
 
 No SPA framework and no microservices: a single MVC app that one developer can own end to end.
