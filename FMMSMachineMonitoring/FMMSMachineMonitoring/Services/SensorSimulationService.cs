@@ -9,6 +9,7 @@ namespace FMMSMachineMonitoring.Services
     {
         private readonly IServiceScopeFactory _serviceScopeFactory;
         private readonly ILogger<SensorSimulationService> _logger;
+        private readonly IConfiguration _configuration;
         private readonly Dictionary<string, SensorChannel[]> MachineChannels = new()
         {
             { "CP-001", new[] { SensorChannel.Temperature, SensorChannel.Pressure, SensorChannel.Vibration } },
@@ -57,14 +58,24 @@ namespace FMMSMachineMonitoring.Services
         private readonly Dictionary<(int, SensorChannel), int> _normalCounts = new(); //นับค่าปกติ
         private readonly Dictionary<(int, SensorChannel), int> _warningAlertDurations = new(); //นับค่า warning
 
-        public SensorSimulationService(IServiceScopeFactory serviceScopeFactory, ILogger<SensorSimulationService> logger)
+        public SensorSimulationService(IServiceScopeFactory serviceScopeFactory, ILogger<SensorSimulationService> logger, IConfiguration configuration)
         {
             _serviceScopeFactory = serviceScopeFactory;
             _logger = logger;
+            _configuration = configuration;
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
+            if (_configuration.GetValue<bool>("SensorSimulation:Enabled"))
+            {
+                _logger.LogInformation("Sensor Simulation Service is starting.");
+            }
+            else
+            {
+                _logger.LogInformation("Sensor Simulation Service is disabled in configuration.");
+                return;
+            }
             using var timer = new PeriodicTimer(TimeSpan.FromSeconds(5));
             while (await timer.WaitForNextTickAsync(stoppingToken))
             {
