@@ -10,6 +10,14 @@ namespace FMMSMachineMonitoring.Services
         private readonly IServiceScopeFactory _serviceScopeFactory;
         private readonly ILogger<SensorSimulationService> _logger;
         private readonly IConfiguration _configuration;
+
+        public SensorSimulationService(IServiceScopeFactory serviceScopeFactory, ILogger<SensorSimulationService> logger, IConfiguration configuration)
+        {
+            _serviceScopeFactory = serviceScopeFactory;
+            _logger = logger;
+            _configuration = configuration;
+        }
+
         private readonly Dictionary<string, SensorChannel[]> MachineChannels = new()
         {
             { "CP-001", new[] { SensorChannel.Temperature, SensorChannel.Pressure, SensorChannel.Vibration } },
@@ -57,13 +65,6 @@ namespace FMMSMachineMonitoring.Services
         private readonly Dictionary<(int, SensorChannel), int> _values = new();
         private readonly Dictionary<(int, SensorChannel), int> _normalCounts = new(); //นับค่าปกติ
         private readonly Dictionary<(int, SensorChannel), int> _warningAlertDurations = new(); //นับค่า warning
-
-        public SensorSimulationService(IServiceScopeFactory serviceScopeFactory, ILogger<SensorSimulationService> logger, IConfiguration configuration)
-        {
-            _serviceScopeFactory = serviceScopeFactory;
-            _logger = logger;
-            _configuration = configuration;
-        }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
@@ -136,23 +137,14 @@ namespace FMMSMachineMonitoring.Services
                                         if (severity != AlertSeverity.Warning)
                                         {
                                             _warningAlertDurations[(machine.Id, channel)] = 0; //รีเซ็ตค่า warning alert duration ถ้า severity ไม่ใช่ Warning
-
-                                        }
-
-
-                                        else
-                                        {
-                                            //FR-AL-050 นับรอบที่ Warning ค้างอยู่
-                                            _warningAlertDurations.TryGetValue((machine.Id, channel), out int warningDuration);
-                                            _warningAlertDurations[(machine.Id, channel)] = warningDuration + 1; //เพิ่มรอบที่ Warning ค้างอยู่
-
-                                            //FR-AL-070: สร้าง WO เมื่อ severity เปลี่ยนจาก Warning เป็น Critical
+                                            //FR-AL-070: สร้าง WO เมื่อ severity เปลี่ยนจาก Warning เป็น Critical เมื่อ Warning มีใบงานค้างอยู่
                                             if (severity == AlertSeverity.Critical && previousSeverity != AlertSeverity.Critical)
                                             {
-                                                bool hasExistingWorkOrder = await db.WorkOrders.AnyAsync(wo => wo.AlertId == activeAlert.Id && wo.ClosedDate == null);
+                                                var openWorkOrder = await db.WorkOrders.FirstOrDefaultAsync(wo => wo.AlertId == activeAlert.Id && wo.ClosedDate == null);
                                                 //ถ้า severity เปลี่ยนจาก Warning เป็น Critical ให้สร้าง WorkOrder ใหม่
-                                                if (!hasExistingWorkOrder)
+                                                if (openWorkOrder == null)
                                                 {
+                                                    // กรณีไม่เคยมีใบงานเปิดค้างอยู่ -> สร้างใบใหม่
                                                     var workOrderForCritical = new WorkOrder
                                                     {
                                                         MachineId = machine.Id,
@@ -163,11 +155,28 @@ namespace FMMSMachineMonitoring.Services
                                                     };
                                                     db.WorkOrders.Add(workOrderForCritical);
                                                 }
+                                                else
+                                                {
+                                                    // กรณีมีใบงานเดิมเปิดค้างอยู่ (เช่น ใบสีเหลือง Medium) -> ยกระดับใบเดิมเป็น Urgent
+                                                    openWorkOrder.Urgency = UrgencyStatus.Urgent;
+
+                                                }
                                             }
 
                                         }
+
+                                        else
+                                        {
+                                            //FR-AL-050 นับรอบที่ Warning ค้างอยู่
+                                            _warningAlertDurations.TryGetValue((machine.Id, channel), out int warningDuration);
+                                            _warningAlertDurations[(machine.Id, channel)] = warningDuration + 1; //เพิ่มรอบที่ Warning ค้างอยู่
+
+
+
+                                        }
                                     }
-                                    else if (newValue >= 3) //สร้าง Alert ถ้าเกิน warning >= 3 ครั้ง
+                                    //สร้าง Alert ถ้าเกิน warning >= 3 ครั้ง
+                                    else if (newValue >= 3)
                                     {
                                         var alert = new Alert
                                         {
