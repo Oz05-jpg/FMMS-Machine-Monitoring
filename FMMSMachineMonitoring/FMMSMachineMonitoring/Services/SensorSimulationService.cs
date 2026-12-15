@@ -62,10 +62,14 @@ namespace FMMSMachineMonitoring.Services
         }
         private readonly Random _random = new Random();
 
-        private readonly Dictionary<(int, SensorChannel), int> _values = new();
-        private readonly Dictionary<(int, SensorChannel), int> _normalCounts = new(); //นับค่าปกติ
-        private readonly Dictionary<(int, SensorChannel), int> _warningAlertDurations = new(); //นับค่า warning
+        private readonly Dictionary<(int, SensorChannel), int> _values = new(); // เกินเกณฑ์เหลืองติดกันกี่รอบ (ครบ 3 -> สร้าง alert)
+        private readonly Dictionary<(int, SensorChannel), int> _normalCounts = new(); // ค่าปกติติดกันกี่รอบ (ครบ 5 -> ปิด alert)
+        private readonly Dictionary<(int, SensorChannel), int> _warningAlertDurations = new(); // alert เหลืองที่เปิดอยู่ เหลืองติดกันกี่รอบ (ครบ 3 -> สร้างใบงาน)
 
+        // ทุก 5 วินาที: สุ่มค่าเซนเซอร์ของทุกช่องในทุกเครื่อง แล้วตัดสินใจตามลำดับ
+        //   ชั้น 1 ค่านี้เกินเกณฑ์เหลืองไหม · ชั้น 2 มี alert เปิดอยู่แล้วไหม · ชั้น 3 ต้องมีใบงานไหม
+        // alert = การเตือน (เหลือง/แดง) · ใบงาน = งานซ่อมที่ช่างต้องทำ ทั้งสองอย่างแยกกัน
+        // ตัวนับ 3 ตัวด้านบนเก็บแยกตามเครื่อง+ช่อง และหายไปถ้าปิดโปรแกรม
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             if (_configuration.GetValue<bool>("SensorSimulation:Enabled"))
@@ -142,7 +146,7 @@ namespace FMMSMachineMonitoring.Services
                                         {
                                             _warningAlertDurations[(machine.Id, channel)] = 0; // ไม่ใช่เหลืองแล้ว -> ล้างตัวนับรอบเหลือง
                                             // ชั้นที่ 3: alert เพิ่งเปลี่ยนจากเหลืองเป็นแดงในรอบนี้ไหม
-                                            // ใช่ และไม่มีใบงานเปิดอยู่ -> สร้างใบด่วน · มีใบเปิดอยู่แล้ว -> เปลี่ยนใบเดิมเป็นด่วน
+                                            // ใช่ -> หาใบเปิดของเครื่อง+ช่องนี้ · มี -> เปลี่ยนใบเดิมเป็นด่วน · ไม่มี -> สร้างใบด่วนใหม่
                                             if (severity == AlertSeverity.Critical && previousSeverity != AlertSeverity.Critical)
                                             {
                                                 var openWorkOrder = await db.WorkOrders.FirstOrDefaultAsync(wo => wo.Alert != null &&
@@ -150,7 +154,7 @@ namespace FMMSMachineMonitoring.Services
                                                   wo.Alert.Channel == channel &&
                                                   wo.ClosedDate == null);
 
-                                                // หาใบงานของ MachineId และ Channel นี้ที่ยังไม่ปิด (ไม่เจอ = null)
+                                                // หาใบที่ยังไม่ปิดของเครื่องนี้ ช่องนี้ (ไม่เจอ = null) · ไม่ดูว่ามาจาก alert ตัวไหน เพื่อไม่ให้เกิดใบซ้ำ
                                                 if (openWorkOrder == null)
                                                 {
                                                     // ไม่มีใบเปิดอยู่ -> สร้างใบด่วนใบใหม่
@@ -216,7 +220,7 @@ namespace FMMSMachineMonitoring.Services
                                               wo.Alert.MachineId == machine.Id &&
                                               wo.Alert.Channel == channel &&
                                               wo.ClosedDate == null);
-                                            // หาใบงานของ MachineId และ Channel นี้ที่ยังไม่ปิด (ไม่เจอ = null)
+                                            // หาใบที่ยังไม่ปิดของเครื่องนี้ ช่องนี้ (ไม่เจอ = null) · ไม่ดูว่ามาจาก alert ตัวไหน เพื่อไม่ให้เกิดใบซ้ำ
                                             if (openWorkOrder == null)
                                             {
                                                 var workOrderForCritical = new WorkOrder
@@ -252,10 +256,11 @@ namespace FMMSMachineMonitoring.Services
                                         _warningAlertDurations[(machine.Id, channel)] = 0; // และล้างตัวนับรอบเหลือง
                                     }
                                 }
-                                // alert สีเหลืองที่ค้างนาน: นับรอบต่อ ถ้าครบ 3 รอบจะสร้างใบงาน
+                                // alert เหลืองที่เปิดอยู่: เหลืองติดกันครบ 3 รอบ -> สร้างใบงาน
+                                // (alert ที่เพิ่งสร้างในรอบนี้ยังไม่เข้าเงื่อนไขนี้ รอรอบถัดไป)
                                 if (activeAlert != null && activeAlert.Severity == AlertSeverity.Warning && activeAlert.ClearedAt == null)
                                 {
-                                    //ถ้ารอบนี้ค่าไม่เกินเกณฑ์เหลืองจะล้างตัวนับรอบเหลืองและ รอบปกติทำให้ความต่อเนื่องขาด จึงเริ่มนับใหม่
+                                    // รอบปกติทำให้ "เหลืองติดกัน" ขาด -> เริ่มนับใหม่จาก 0 (รอบที่เกินเกณฑ์ถูกนับไปแล้วด้านบน)
                                     if (!isExceedingWarning)
                                     {
                                         _warningAlertDurations[(machine.Id, channel)] = 0;
