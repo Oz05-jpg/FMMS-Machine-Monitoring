@@ -234,18 +234,17 @@ namespace FMMSMachineMonitoring.Services
                                         _warningAlertDurations[(machine.Id, channel)] = 0; // และล้างตัวนับรอบเหลือง
                                     }
                                 }
-                                // alert สีเหลืองที่ค้างนาน: นับรอบต่อ ถ้าครบ 5 รอบจะสร้างใบงาน
+                                // alert สีเหลืองที่ค้างนาน: นับรอบต่อ ถ้าครบ 3 รอบจะสร้างใบงาน
                                 if (activeAlert != null && activeAlert.Severity == AlertSeverity.Warning && activeAlert.ClearedAt == null)
                                 {
-                                    // รอบที่เกินเกณฑ์นับไปแล้วด้านบน ตรงนี้จึงบวกเฉพาะรอบที่ค่าปกติ (alert ยังไม่ปิด)
+                                    //ถ้ารอบนี้ค่าไม่เกินเกณฑ์เหลืองจะล้างตัวนับรอบเหลืองและ รอบปกติทำให้ความต่อเนื่องขาด จึงเริ่มนับใหม่
                                     if (!isExceedingWarning)
                                     {
-                                        _warningAlertDurations.TryGetValue((machine.Id, channel), out int warningDuration);
-                                        _warningAlertDurations[(machine.Id, channel)] = warningDuration + 1;
+                                        _warningAlertDurations[(machine.Id, channel)] = 0;
                                     }
 
-                                    // ครบ 5 รอบ และยังไม่มีใบงานเปิดอยู่ -> สร้างใบงาน (ความด่วนขึ้นกับเครื่อง)
-                                    if (_warningAlertDurations[(machine.Id, channel)] >= 5)
+                                    // ครบ 3 รอบ และยังไม่มีใบงานเปิดอยู่ -> สร้างใบงาน (ความด่วนขึ้นกับเครื่อง)
+                                    if (_warningAlertDurations[(machine.Id, channel)] >= 3)
                                     {
                                         bool hasWarningWorkOrder = await db.WorkOrders.AnyAsync(wo => wo.AlertId == activeAlert.Id && wo.ClosedDate == null);
                                         if (!hasWarningWorkOrder)
@@ -262,7 +261,7 @@ namespace FMMSMachineMonitoring.Services
                                             {
                                                 MachineId = machine.Id,
                                                 Alert = activeAlert,
-                                                Description = $"Sensor {channel} has been in WARNING state for 5 consecutive readings. Current value: {reading.Value:F2}, Threshold: {warning:F2}",
+                                                Description = $"Sensor {channel} has been in WARNING state for 3 consecutive readings. Current value: {reading.Value:F2}, Threshold: {warning:F2}",
                                                 Urgency = urgency,
                                                 CreatedDate = DateTime.UtcNow
                                             };
