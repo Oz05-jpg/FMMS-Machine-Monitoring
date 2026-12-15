@@ -145,8 +145,12 @@ namespace FMMSMachineMonitoring.Services
                                             // ใช่ และไม่มีใบงานเปิดอยู่ -> สร้างใบด่วน · มีใบเปิดอยู่แล้ว -> เปลี่ยนใบเดิมเป็นด่วน
                                             if (severity == AlertSeverity.Critical && previousSeverity != AlertSeverity.Critical)
                                             {
-                                                var openWorkOrder = await db.WorkOrders.FirstOrDefaultAsync(wo => wo.AlertId == activeAlert.Id && wo.ClosedDate == null);
-                                                // หาใบงานของ alert นี้ที่ยังไม่ปิด (ไม่เจอ = null)
+                                                var openWorkOrder = await db.WorkOrders.FirstOrDefaultAsync(wo => wo.Alert != null &&
+                                                  wo.Alert.MachineId == machine.Id &&
+                                                  wo.Alert.Channel == channel &&
+                                                  wo.ClosedDate == null);
+
+                                                // หาใบงานของ MachineId และ Channel นี้ที่ยังไม่ปิด (ไม่เจอ = null)
                                                 if (openWorkOrder == null)
                                                 {
                                                     // ไม่มีใบเปิดอยู่ -> สร้างใบด่วนใบใหม่
@@ -201,21 +205,35 @@ namespace FMMSMachineMonitoring.Services
                                         }
                                         else
                                         {
-                                            _warningAlertDurations[(machine.Id, channel)] = 0; // alert ใหม่เป็นแดง ไม่ต้องนับรอบเหลือง
+                                            _warningAlertDurations[(machine.Id, channel)] = 0;
                                         }
 
-                                        // alert ใหม่เป็นแดงเลย -> สร้างใบด่วนทันที
+                                        // alert ใหม่เป็นแดงเลย: หาใบเปิดของเครื่อง+ช่องนี้ก่อน
+                                        // มีใบเปิดอยู่ -> เปลี่ยนใบเดิมเป็นด่วน · ไม่มี -> สร้างใบด่วนใหม่ผูกกับ alert ใหม่
                                         if (severity == AlertSeverity.Critical)
                                         {
-                                            var workOrder = new WorkOrder
+                                            var openWorkOrder = await db.WorkOrders.FirstOrDefaultAsync(wo => wo.Alert != null &&
+                                              wo.Alert.MachineId == machine.Id &&
+                                              wo.Alert.Channel == channel &&
+                                              wo.ClosedDate == null);
+                                            // หาใบงานของ MachineId และ Channel นี้ที่ยังไม่ปิด (ไม่เจอ = null)
+                                            if (openWorkOrder == null)
                                             {
-                                                MachineId = machine.Id,
-                                                Alert = alert,
-                                                Description = $"Sensor {channel} exceeded critical threshold. Measured: {reading.Value:F2}, Threshold: {critical:F2}",
-                                                Urgency = UrgencyStatus.Urgent,
-                                                CreatedDate = DateTime.UtcNow
-                                            };
-                                            db.WorkOrders.Add(workOrder);
+                                                var workOrderForCritical = new WorkOrder
+                                                {
+                                                    MachineId = machine.Id,
+                                                    Alert = alert,
+                                                    Description = $"Sensor {channel} exceeded critical threshold. Measured: {reading.Value:F2}, Threshold: {critical:F2}",
+                                                    Urgency = UrgencyStatus.Urgent,
+                                                    CreatedDate = DateTime.UtcNow
+                                                };
+                                                db.WorkOrders.Add(workOrderForCritical);
+                                            }
+                                            // มีใบเปิดอยู่แล้ว -> เปลี่ยนใบเดิมเป็นด่วน (ไม่สร้างใบซ้ำ)
+                                            else
+                                            {
+                                                openWorkOrder.Urgency = UrgencyStatus.Urgent;
+                                            }
                                         }
                                     }
                                 }
@@ -243,10 +261,13 @@ namespace FMMSMachineMonitoring.Services
                                         _warningAlertDurations[(machine.Id, channel)] = 0;
                                     }
 
-                                    // ครบ 3 รอบ และยังไม่มีใบงานเปิดอยู่ -> สร้างใบงาน (ความด่วนขึ้นกับเครื่อง)
+                                    // ครบ 3 รอบ และยังไม่มีใบเปิดของเครื่องนี้ช่องนี้ -> สร้างใบงาน (ความด่วนขึ้นกับเครื่อง)
                                     if (_warningAlertDurations[(machine.Id, channel)] >= 3)
                                     {
-                                        bool hasWarningWorkOrder = await db.WorkOrders.AnyAsync(wo => wo.AlertId == activeAlert.Id && wo.ClosedDate == null);
+                                        bool hasWarningWorkOrder = await db.WorkOrders.AnyAsync(wo => wo.Alert != null &&
+                                        wo.Alert.MachineId == machine.Id &&
+                                        wo.Alert.Channel == channel &&
+                                        wo.ClosedDate == null);
                                         if (!hasWarningWorkOrder)
                                         {
                                             var urgency = machine.Code switch
