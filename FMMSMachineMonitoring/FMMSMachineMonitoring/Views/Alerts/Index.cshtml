@@ -1,0 +1,49 @@
+﻿@model IEnumerable<FMMSMachineMonitoring.Models.Alert>
+
+@{
+    ViewData["Title"] = "แจ้งเตือน";
+    var openCount = Model.Count(a => a.ClearedAt == null);
+}
+
+<h1 class="mb-3">แจ้งเตือน</h1>
+
+<div class="card">
+    <div class="card-body">
+        <h2 class="h6 mb-2">ทั้งหมด @Model.Count() · ยังเปิดอยู่ @openCount</h2>
+
+        @if (!Model.Any())
+        {
+            <p class="text-muted mb-0">ยังไม่มีการแจ้งเตือน</p>
+        }
+
+        @foreach (var item in Model)
+        {
+            //บอกว่าเป็น Critical หรือ Warning
+            var isCritical = item.Severity == FMMSMachineMonitoring.Models.Enums.AlertSeverity.Critical;
+
+            //บอกค่าว่าเป็นค่าปกติไม่ต่ำกว่า หรือ ค่าปกติไม่เกิน
+            var limitText = item.Value < item.Threshold ? "ค่าปกติไม่ต่ำกว่า"
+            : "ค่าปกติไม่เกิน";
+            //บอกว่าแจ้งเตือนนี้เกิดขึ้นเมื่อกี่นาทีที่แล้ว
+            var minutesAgo = (int)(DateTime.UtcNow - item.DetectedAt).TotalMinutes;
+
+            <div class="d-flex flex-wrap align-items-center gap-2 py-2 border-top">
+                <span class="badge @(isCritical ? "wo-urgent" : "wo-high")">
+                    @(isCritical ? "ด่วน" : "เฝ้าระวัง")
+                </span>
+                <div class="flex-grow-1 @(item.ClearedAt != null ? "wo-closed" : "")">
+                    <div class="fw-semibold">@item.Machine?.Code — @item.Channel</div>
+                    <div class="text-muted small">
+                        @item.Value.ToString("F2") (@limitText @item.Threshold.ToString("F2")) · @minutesAgo นาทีก่อน
+                        @if (item.ClearedAt != null)
+                        {
+                            <span>· เคลียร์แล้ว</span>
+                        }
+                    </div>
+                </div>
+                <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-primary">รายละเอียด</a>
+                <a asp-controller="Machines" asp-action="Details" asp-route-id="@item.MachineId" class="btn btn-sm btn-outline-secondary">ดูเครื่องจักร</a>
+            </div>
+        }
+    </div>
+</div>
