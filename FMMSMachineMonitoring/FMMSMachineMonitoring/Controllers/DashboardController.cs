@@ -52,13 +52,22 @@ namespace FMMSMachineMonitoring.Controllers
                 })
                 .ToList();
 
+            // ดึงข้อมูล Alert ทั้งหมดจากฐานข้อมูล
+            var alerts = await _context.Alerts
+                .Include(a => a.Machine)
+                .Where(a => a.ClearedAt == null) //หาเฉพาะ alert ที่ยังไม่ปิด
+                .OrderByDescending(a => a.Severity) //เรียงตามความรุนแรง (Severity) จากมากไปน้อย
+                .ThenByDescending(a => a.DetectedAt)
+                .AsNoTracking()
+                .ToListAsync();
 
             //สร้าง ViewModel สำหรับส่งข้อมูลไปยัง View
             var model = new Models.DashboardViewModel
             {
                 Machines = machines,
                 OpenWorkOrderCounts = openWorkOrderCounts,
-                MttrByMachine = mttrByMachine
+                MttrByMachine = mttrByMachine,
+                Alerts = alerts
 
             };
             return View(model);
