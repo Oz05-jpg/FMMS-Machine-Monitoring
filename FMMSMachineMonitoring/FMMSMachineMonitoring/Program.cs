@@ -31,7 +31,7 @@ builder.Services.AddAuthorization(options =>
 
 
 // Service
-//builder.Services.AddHostedService<SensorSimulationService>();
+builder.Services.AddHostedService<SensorSimulationService>();
 builder.Services.AddHostedService<PreventiveMaintenanceService>();
 
 

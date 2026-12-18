@@ -10,6 +10,7 @@ namespace FMMSMachineMonitoring.Models
 
         public List<MachineMttr> MttrByMachine { get; set; } = new();
 
+        public List<Alert> Alerts { get; set; } = new();
 
     }
 }

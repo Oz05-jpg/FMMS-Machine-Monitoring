@@ -1,0 +1,43 @@
+﻿@model FMMSMachineMonitoring.Models.Alert
+
+@{
+    ViewData["Title"] = "รายละเอียดแจ้งเตือน";
+    var workOrders = ViewData["WorkOrders"] as List<FMMSMachineMonitoring.Models.WorkOrder>;
+    var isCritical = Model.Severity == FMMSMachineMonitoring.Models.Enums.AlertSeverity.Critical;
+    var limitText = Model.Value < Model.Threshold ? "ค่าปกติไม่ต่ำกว่า" : "ค่าปกติไม่เกิน";
+}
+
+<h1 class="mb-3">รายละเอียดแจ้งเตือน</h1>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <span class="badge @(isCritical ? "wo-urgent" : "wo-high")">@(isCritical ? "ด่วน" : "เฝ้าระวัง")</span>
+        <span class="text-muted small">@(Model.ClearedAt == null ? "ยังไม่เคลียร์" : "เคลียร์แล้ว")</span>
+        <h2 class="h5 mt-2 mb-0">@Model.Machine?.Code — @Model.Channel</h2>
+        <div class="text-muted small">@Model.Machine?.Name</div>
+        <p class="mb-0 mt-2">@Model.Value.ToString("F2") (@limitText @Model.Threshold.ToString("F2"))</p>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <h2 class="h6 mb-2">ใบงานที่เกี่ยวข้อง</h2>
+
+        @if (workOrders == null || !workOrders.Any())
+        {
+            <p class="text-muted mb-0">ยังไม่มีใบงานที่เกี่ยวข้อง</p>
+        }
+        else
+        {
+            @foreach (var wo in workOrders)
+            {
+                <div class="d-flex flex-wrap align-items-center gap-2 py-2 border-top">
+                    <span class="flex-grow-1">#@wo.Id · @wo.Urgency · @(wo.Technician?.Name ?? "ไม่มีช่างซ่อม")</span>
+                    <a asp-controller="WorkOrders" asp-action="Details" asp-route-id="@wo.Id" class="btn btn-sm btn-outline-secondary">ดูใบงาน</a>
+                </div>
+            }
+        }
+    </div>
+</div>
+
+<a asp-action="Index" class="btn btn-outline-secondary">กลับไปหน้าแจ้งเตือน</a>

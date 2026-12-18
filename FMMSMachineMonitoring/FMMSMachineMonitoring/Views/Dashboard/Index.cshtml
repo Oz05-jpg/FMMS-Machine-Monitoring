@@ -1,7 +1,17 @@
 ﻿@model FMMSMachineMonitoring.Models.DashboardViewModel
 @using FMMSMachineMonitoring.Models.Enums
-<h1>FMMS Dashboard</h1>
-<div class="row">
+
+@{
+    var openCount = Model.Alerts.Count(a => a.ClearedAt == null);
+}
+
+<div class="mb-3">
+    <h1 class="h3 mb-1">ภาพรวมโรงงาน</h1>
+    <div class="text-muted small">@DateTime.Now.ToString("d MMMM yyyy", new System.Globalization.CultureInfo("th-TH"))</div>
+</div>
+
+<h2 class="h6 mb-2">สถานะเครื่องจักร</h2>
+<div class="row g-2 mb-3">
     @foreach (var machine in Model.Machines)
     {
         var badgeClass = "";
@@ -18,74 +28,90 @@
             badgeClass = "badge bg-warning";
         }
 
-        <div class="col-md-4">
-            <div class="card">
-                <div class="card-header">
-                    @machine.Name (@machine.Code)
-                </div>
-                <div class="card-body">
-                    <p>Model: @machine.Model</p>
-                    <p>Location: @machine.Location</p>
-                    <p>Install Date: @machine.InstallDate.ToShortDateString()</p>
-                    <p>Status: <span class="@badgeClass">@machine.Status</span></p>
+        <div class="col-6 col-md-3">
+            <div class="card h-100">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <a asp-controller="Machines" asp-action="Details" asp-route-id="@machine.Id" class="fw-semibold stretched-link text-reset text-decoration-none">@machine.Code</a>
+                        <span class="@badgeClass">@machine.Status</span>
+                    </div>
+                    <div class="small mt-1">@machine.Name</div>
+                    <div class="text-muted small">@machine.Location</div>
                 </div>
             </div>
         </div>
     }
 </div>
 
-<div class="card mt-3">
-    <div class="card-header">
-        ใบงานที่ยังเปิด แยกตามความเร่งด่วน
-    </div>
-    <table class="table">
-        <thead>
-            <tr>
-                <th>ความเร่งด่วน</th>
-                <th>จำนวน</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var item in Model.OpenWorkOrderCounts)
-            {
-
-
-                var badgeClass = "";
-                if (item.Key == UrgencyStatus.Urgent)
-                {
-                    badgeClass = "badge bg-danger";
-                }
-                else if (item.Key == UrgencyStatus.High)
-                {
-                    badgeClass = "badge bg-warning";
-                }
-                else if (item.Key == UrgencyStatus.Medium)
-                {
-                    badgeClass = "badge bg-info";
-                }
-                else if (item.Key == UrgencyStatus.Low)
-                {
-                    badgeClass = "badge bg-secondary";
-                }
-                <tr>
-                    <td><span class="@badgeClass">@item.Key</span></td>
-                    <td><span>@item.Value</span></td>
-                </tr>
-            }
-        </tbody>          
-    </table>
+<h2 class="h6 mb-2">ใบงานที่ยังเปิด แยกตามความเร่งด่วน</h2>
+<div class="row g-2 mb-3">
+    @foreach (var urgency in new[] { UrgencyStatus.Urgent, UrgencyStatus.High, UrgencyStatus.Medium, UrgencyStatus.Low })
+    {
+        <div class="col-6 col-md-3">
+            <div class="card h-100">
+                <div class="card-body p-3">
+                    <span class="badge wo-@urgency.ToString().ToLower()">@urgency</span>
+                    <div class="fs-2 fw-bold mt-1">@Model.OpenWorkOrderCounts.GetValueOrDefault(urgency)</div>
+                </div>
+            </div>
+        </div>
+    }
 </div>
 
-<div class="card mt-3">
-    <div class="card-header">เวลาซ่อมเฉลี่ยต่อเครื่อง (MTTR)</div>
-    <div class="card-body">
-        <div class="row">
-            <div class="col-md-6">
-                <table class="table">
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h6 mb-2">แจ้งเตือนด่วน (@openCount)</h2>
+
+                @if (!Model.Alerts.Any())
+                {
+                    <p class="text-muted mb-0">ยังไม่มีการแจ้งเตือน</p>
+                }
+
+            @foreach (var item in Model.Alerts)
+            {
+                //บอกว่าเป็น Critical หรือ Warning
+                var isCritical = item.Severity == FMMSMachineMonitoring.Models.Enums.AlertSeverity.Critical;
+
+                //บอกค่าว่าเป็นค่าปกติไม่ต่ำกว่า หรือ ค่าปกติไม่เกิน
+                var limitText = item.Value < item.Threshold ? "ค่าปกติไม่ต่ำกว่า"
+                : "ค่าปกติไม่เกิน";
+                //บอกว่าแจ้งเตือนนี้เกิดขึ้นเมื่อกี่นาทีที่แล้ว
+                var minutesAgo = (int)(DateTime.UtcNow - item.DetectedAt).TotalMinutes;
+
+                <div class="d-flex flex-wrap align-items-center gap-2 py-2 border-top">
+                    <span class="badge @(isCritical ? "wo-urgent" : "wo-high")">
+                        @(isCritical ? "ด่วน" : "เฝ้าระวัง")
+                    </span>
+                    <div class="flex-grow-1 @(item.ClearedAt != null ? "wo-closed" : "")">
+                        <div class="fw-semibold">@item.Machine?.Code — @item.Channel</div>
+                        <div class="text-muted small">
+                            @item.Value.ToString("F2") (@limitText @item.Threshold.ToString("F2")) · @minutesAgo นาทีก่อน
+                            @if (item.ClearedAt != null)
+                            {
+                                <span>· เคลียร์แล้ว</span>
+                            }
+                        </div>
+                    </div>
+                    <a asp-action="Details" asp-controller="Alerts" asp-route-id="@item.Id" class="btn btn-sm btn-primary">รายละเอียด</a>
+                    <a asp-controller="Machines" asp-action="Details" asp-route-id="@item.MachineId" class="btn btn-sm btn-outline-secondary">ดูเครื่องจักร</a>
+                </div>
+            }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h6 mb-2">เวลาซ่อมเฉลี่ยต่อเครื่อง (MTTR)</h2>
+                <canvas id="mttrChart" width="400" height="220"></canvas>
+                <table class="table table-sm mt-3 mb-2">
                     <thead>
                         <tr>
                             <th>Machine</th>
-                            <th>MTTR(Hours)</th>
+                            <th class="text-end">MTTR (Hours)</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -93,42 +119,38 @@
                         {
                             <tr>
                                 <td>@item.MachineCode</td>
-                                <td>@item.MttrHours.ToString("0.0")</td>
+                                <td class="text-end">@item.MttrHours.ToString("0.0")</td>
                             </tr>
                         }
                     </tbody>
                 </table>
-                <p class="text-muted small">
-                    MTTR นับจากเปิดใบงานถึงปิดใบงาน (รวมเวลารอช่าง)
-                </p>
-            </div>
-            <div class="col-md-6">
-                <canvas id="mttrChart" width="400" height="200"></canvas>
-                @section Scripts {
-                    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-                    <script>
-                                        const labels = @Html.Raw(Json.Serialize(Model.MttrByMachine.Select(m => m.MachineCode)));
-                                        const values = @Html.Raw(Json.Serialize(Model.MttrByMachine.Select(m => m.MttrHours)));
-                                        new Chart(document.getElementById('mttrChart'), {
-                                            type: 'bar',
-                                            data: {
-                                                labels: labels,
-                                                datasets: [{
-                                                    label: 'MTTR (Hours)',
-                                                    data: values
-                                                }]
-                                            },
-                                            options: {
-                                                scales: {
-                                                    y: { title: { display: true, text: 'MTTR (Hours)' } }
-                                                }
-                                            }
-                                        });
-                    </script>
-                }
+                <p class="text-muted small mb-0">MTTR นับจากเปิดใบงานถึงปิดใบงาน (รวมเวลารอช่าง)</p>
             </div>
         </div>
     </div>
 </div>
 
-           
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        const labels = @Html.Raw(Json.Serialize(Model.MttrByMachine.Select(m => m.MachineCode)));
+        const values = @Html.Raw(Json.Serialize(Model.MttrByMachine.Select(m => m.MttrHours)));
+        const accent = getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim();
+        new Chart(document.getElementById('mttrChart'), {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'MTTR (Hours)',
+                    data: values,
+                    backgroundColor: accent
+                }]
+            },
+            options: {
+                scales: {
+                    y: { title: { display: true, text: 'MTTR (Hours)' } }
+                }
+            }
+        });
+    </script>
+}
